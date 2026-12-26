@@ -1,9 +1,13 @@
 import { useState,useEffect } from "react";
 import get_data from './read_excel';
+import { z } from "zod";
+import {QuestionResponse} from "./zod_objects";
 
 function App() {
   const [prompt, setPrompt] = useState("");
-  const [response, setResponse] = useState("");
+  const [positivity, setPositivity] = useState(0);
+  const [answer, setAnswer] = useState("");
+
   const [excel_data, setExcelData] = useState<Record<any,any>[]>([]);
 
   async function askOpenAI() {
@@ -14,12 +18,16 @@ function App() {
       },
       body: JSON.stringify({
         prompt,
+        json_format:z.toJSONSchema(QuestionResponse.strict())
       }),
     });
 
     const data = await result.json();
+    const response=data.response;
+    const json_response=JSON.parse(response);
 
-    setResponse(data.response);
+    setPositivity(json_response.positivity);
+    setAnswer(json_response.answer);
   }
 
   useEffect(()=>
@@ -48,7 +56,8 @@ function App() {
         Ask
       </button>
 
-      <p>{response}</p>
+      <h2>Positivity: {positivity}/10</h2>
+      <p>{answer}</p>
     </>
   );
 }
